@@ -133,6 +133,24 @@
       }
     },
     {
+      "label": "Practice · 只保存到今天",
+      "type": "process",
+      "command": "/usr/bin/python3",
+      "args": ["${workspaceFolder}/practice.py", "save", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "shared", "clear": true }
+    },
+    {
+      "label": "Practice · 保存并推送",
+      "type": "process",
+      "command": "/usr/bin/python3",
+      "args": ["${workspaceFolder}/practice.py", "submit", "${file}"],
+      "options": { "cwd": "${workspaceFolder}" },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true }
+    },
+    {
       "label": "Practice · 今日建议",
       "type": "process",
       "command": "/usr/bin/python3",

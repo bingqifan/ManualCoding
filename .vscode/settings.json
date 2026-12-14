@@ -15,11 +15,17 @@
       "tooltip": "当前题目的测试验证 solution.cpp 并记录结果 (⌘⇧B)"
     },
     {
+      "label": "$(cloud-upload) 保存并推送",
+      "task": "Practice · 保存并推送",
+      "tooltip": "仅提交当前练习及今天的归档，并推送到已配置的私有仓库"
+    },
+    {
       "label": "$(book) 练习 $(chevron-down)",
       "tooltip": "练习、进度和专项检查",
       "tasks": [
         { "label": "继续或开始", "task": "Practice · 继续或开始" },
         { "label": "空白重练", "task": "Practice · 空白重练" },
+        { "label": "只保存到今天", "task": "Practice · 只保存到今天" },
         { "label": "今日建议", "task": "Practice · 今日建议" },
         { "label": "题目与进度", "task": "Practice · 题目与进度" },
         { "label": "历史记录", "task": "Practice · 历史记录" },
@@ -28,6 +34,19 @@
       ]
     }
   ],
+  "emeraldwalk.runonsave": {
+    "commands": [
+      {
+        "match": "^[^']*/attempts/[0-9]{2}/[0-9]{8}-[0-9]{6}-[0-9]{6}/(solution\\.cpp|run\\.cpp|review\\.md)$",
+        "cmd": "/usr/bin/python3 practice.py save '${relativeFile}'",
+        "autoShowOutputPanel": "error"
+      }
+    ]
+  },
+  "files.autoSaveDelay": 1500,
+  "[markdown]": {
+    "files.autoSave": "afterDelay"
+  },
   "C_Cpp.intelliSenseEngine": "disabled",
   "clangd.path": "/usr/bin/clangd",
   "clangd.fallbackFlags": [
@@ -42,6 +61,7 @@
     "cpp": false
   },
   "[cpp]": {
+    "files.autoSave": "afterDelay",
     "editor.inlineSuggest.enabled": false,
     "editor.quickSuggestions": {
       "other": "off",
@@ -59,6 +79,7 @@
     "**/.DS_Store": true
   },
   "search.exclude": {
-    "attempts/**": true
+    "attempts/**": true,
+    "daily/**": true
   }
 }

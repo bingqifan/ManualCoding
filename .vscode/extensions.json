@@ -3,6 +3,7 @@
   "recommendations": [
     "llvm-vs-code-extensions.vscode-clangd",
     "ms-vscode.cpptools",
-    "spencerwmiles.vscode-task-buttons"
+    "spencerwmiles.vscode-task-buttons",
+    "emeraldwalk.runonsave"
   ]
 }

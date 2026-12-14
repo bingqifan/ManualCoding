@@ -1,9 +1,10 @@
 # Created by Fanbingqi at 2026-12-14T11:51:00+08:00
-"""One-time setup of private replication for ManualCoding's committed main."""
+"""Private main-branch sync for exercise submissions and initial Forgejo setup."""
 import http.client
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,15 +36,18 @@ def api(path, payload=None, allow_missing=False):
         conn.close()
 
 
-def verify_private():
+def verify_private(*, forgejo=True, create=False):
+    gh = shutil.which("gh") or "/opt/homebrew/bin/gh"
     github = json.loads(subprocess.check_output(
-        ["gh", "api", "--hostname", "github.com", "repos/" + NAME], cwd=ROOT))
+        [gh, "api", "--hostname", "github.com", "repos/" + NAME], cwd=ROOT))
     require(github["full_name"] == NAME and github["private"] is True,
             "The GitHub repository must be private and owned by bingqifan.")
+    if not forgejo:
+        return
     require(os.getenv("FORGEJO_TOKEN"), "Forgejo requires FORGEJO_TOKEN.")
     require(api("/user")["login"] == "bingqifan", "Forgejo owner mismatch.")
     path = "/repos/" + NAME
-    if api(path, allow_missing=True) is None:
+    if create and api(path, allow_missing=True) is None:
         api("/user/repos", {"name": "ManualCoding", "private": True,
                             "auto_init": False, "default_branch": "main"})
     repo = api(path)
@@ -65,6 +69,18 @@ def targets(remote, push=False):
     return git("remote", "get-url", *flags, "--all", remote).splitlines()
 
 
+def submit_main():
+    urls = targets("origin", True)
+    require(targets("origin") == [GITHUB] and urls in ([GITHUB], [GITHUB, FORGEJO]),
+            "Unexpected origin configuration.")
+    dual = len(urls) == 2
+    if dual:
+        require(targets("forgejo") == targets("forgejo", True) == [FORGEJO],
+                "Unexpected Forgejo URL.")
+    verify_private(forgejo=dual)
+    push_main(git("rev-parse", "refs/heads/main"), ("origin", "forgejo") if dual else ("origin",))
+
+
 def sync():
     local = git("rev-parse", "--verify", "refs/heads/main")
     require(targets("origin") == [GITHUB] and targets("origin", True) in
@@ -79,28 +95,39 @@ def sync():
     git("config", "--local", "--replace-all", key, "")
     git("config", "--local", "--add", key,
         """!f() { if test "$1" = get && test -n "$FORGEJO_TOKEN"; then printf 'username=bingqifan\\npassword=%s\\n' "$FORGEJO_TOKEN"; fi; }; f""")
-    for remote in ("origin", "forgejo"):
+    push_main(local, ("origin", "forgejo"), setup=True)
+
+
+def push_main(local, remotes, *, setup=False):
+    for remote in remotes:
         git("fetch", "--no-tags", remote)
         sha = remote_sha(remote)
+        require(sha or setup, f"{remote}/main is missing. Local work is preserved.")
         if sha:
             git("merge-base", "--is-ancestor", sha, local)
+            if not setup:
+                # A retry may contain earlier practice commits, never unrelated local changes.
+                pending = git("log", "--format=", "--name-only", f"{sha}..{local}").splitlines()
+                require(all(not path or path.startswith(("attempts/", "daily/")) for path in pending),
+                        "Pending commits include other files. 本地另有非练习提交，工具已停止推送。")
         print(remote, sha or "(new)", "->", local, flush=True)
 
-    if targets("origin", True) == [GITHUB]:
+    if setup and targets("origin", True) == [GITHUB]:
         git("config", "--local", "--replace-all", "remote.origin.pushurl", GITHUB)
         git("config", "--local", "--add", "remote.origin.pushurl", FORGEJO)
-    require(targets("origin", True) == [GITHUB, FORGEJO], "Unexpected push URLs.")
+    expected = [GITHUB, FORGEJO] if "forgejo" in remotes else [GITHUB]
+    require(targets("origin", True) == expected, "Unexpected push URLs.")
     require(git("rev-parse", "refs/heads/main") == local, "Local main changed during fetch.")
-    git("push", "origin", "refs/heads/main:refs/heads/main")
-    for remote in ("origin", "forgejo"):
+    git("push", "origin", f"{local}:refs/heads/main")
+    for remote in remotes:
         require(remote_sha(remote) == local, f"{remote}/main needs verification.")
     require(git("rev-parse", "refs/heads/main") == local, "Local main changed during sync.")
-    print("GitHub and Forgejo match local main", local)
+    print("SYNCED ·", ", ".join(remotes), local)
 
 
 if __name__ == "__main__":
     try:
-        verify_private()
+        verify_private(create=True)
         sync()
     except (OSError, http.client.HTTPException, ValueError, KeyError,
             subprocess.CalledProcessError) as error:

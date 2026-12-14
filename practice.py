@@ -9,6 +9,8 @@ import shutil
 import subprocess
 import tempfile
 
+from tools.daily import archive
+
 ROOT = Path(__file__).resolve().parent
 ATTEMPTS = ROOT / "attempts"
 ORDER = [*range(1, 18), *range(19, 23), *range(27, 36), 18,
@@ -153,6 +155,7 @@ def run_example(src):
         raise SystemExit("run.cpp must be a local file. run.cpp 须为本目录的普通文件。")
     if not example.exists():
         create_example(src.parent)
+    archive(src)
     print(f"RUN · {example.relative_to(ROOT)} · 你可以在 run.cpp 的 main() 中手写调用示例。", flush=True)
     result = build_and_run([str(example)], "normal")
     # A successful personal example must never advance the exercise's test progress.
@@ -175,6 +178,7 @@ def check(src, mode):
         if out.tell() == 0:
             out.write(f"# Created by Fanbingqi at {stamp}\n# time\tmode\tresult\tsha256\n")
         out.write(f"{stamp}\t{mode}\t{result}\t{revision}\n")
+    archive(src)
     print(f"{result} · {log.relative_to(ROOT)}")
     return int(result != "PASS")
 
@@ -189,13 +193,22 @@ def main():
         command.add_argument("number", type=int, choices=range(1, 43))
         if name != "history":
             command.add_argument("--open", action="store_true")
-    commands.add_parser("run").add_argument("file", type=Path)
+    for action in ("run", "save", "submit"):
+        commands.add_parser(action).add_argument("file", type=Path)
     verify = commands.add_parser("check")
     verify.add_argument("file", type=Path)
     verify.add_argument("--mode", choices=MODES, default="normal")
     args = parser.parse_args()
     if args.action == "today":
         return today()
+    if args.action in ("save", "submit"):
+        try:
+            return archive(attempt_file(args.file), submit=args.action == "submit")
+        except subprocess.CalledProcessError as error:
+            raise SystemExit(f"Git sync stopped ({error.cmd[0]}, {error.returncode}). "
+                             "同步中止，本地归档保留。工具会在下次提交时重新核对历史。")
+        except OSError as error:
+            raise SystemExit(f"Save or sync failed / 保存或同步失败 · {error}")
     if args.action == "run":
         return run_example(attempt_file(args.file))
     if args.action == "check":
