@@ -1,0 +1,36 @@
+// Created by Fanbingqi at 2026-12-14T11:50:00+08:00
+{
+  "C_Cpp.intelliSenseEngine": "disabled",
+  "clangd.path": "/usr/bin/clangd",
+  "clangd.fallbackFlags": [
+    "-std=c++17",
+    "-pthread",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic"
+  ],
+  "github.copilot.enable": {
+    "*": false,
+    "cpp": false
+  },
+  "[cpp]": {
+    "editor.inlineSuggest.enabled": false,
+    "editor.quickSuggestions": {
+      "other": "off",
+      "comments": "off",
+      "strings": "off"
+    },
+    "editor.suggestOnTriggerCharacters": false,
+    "editor.wordBasedSuggestions": "off",
+    "editor.snippetSuggestions": "none",
+    "editor.parameterHints.enabled": false,
+    "editor.inlayHints.enabled": "off"
+  },
+  "task.saveBeforeRun": "always",
+  "files.exclude": {
+    "**/.DS_Store": true
+  },
+  "search.exclude": {
+    "attempts/**": true
+  }
+}

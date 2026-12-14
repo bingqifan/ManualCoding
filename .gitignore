@@ -1,0 +1,9 @@
+# Created by Fanbingqi at 2026-12-14T11:45:43+08:00
+.DS_Store
+__pycache__/
+*.pyc
+*.dSYM/
+.build/
+a.out
+core
+core.*
