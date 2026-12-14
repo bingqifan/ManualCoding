@@ -1,5 +1,33 @@
 // Created by Fanbingqi at 2026-12-14T11:50:00+08:00
 {
+  "C_Cpp.debugShortcut": false,
+  "code-runner.showRunIconInEditorTitleMenu": false,
+  "VsCodeTaskButtons.showCounter": false,
+  "VsCodeTaskButtons.tasks": [
+    {
+      "label": "$(play) 编译运行",
+      "task": "Practice · 编译运行",
+      "tooltip": "当前练习的 run.cpp 运行你手写的示例"
+    },
+    {
+      "label": "$(beaker) 编译测试",
+      "task": "Practice · 编译并验证",
+      "tooltip": "当前题目的测试验证 solution.cpp 并记录结果 (⌘⇧B)"
+    },
+    {
+      "label": "$(book) 练习 $(chevron-down)",
+      "tooltip": "练习、进度和专项检查",
+      "tasks": [
+        { "label": "继续或开始", "task": "Practice · 继续或开始" },
+        { "label": "空白重练", "task": "Practice · 空白重练" },
+        { "label": "今日建议", "task": "Practice · 今日建议" },
+        { "label": "题目与进度", "task": "Practice · 题目与进度" },
+        { "label": "历史记录", "task": "Practice · 历史记录" },
+        { "label": "ASan + UBSan", "task": "Practice · ASan + UBSan" },
+        { "label": "TSan", "task": "Practice · TSan" }
+      ]
+    }
+  ],
   "C_Cpp.intelliSenseEngine": "disabled",
   "clangd.path": "/usr/bin/clangd",
   "clangd.fallbackFlags": [

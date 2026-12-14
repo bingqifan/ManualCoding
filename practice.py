@@ -31,6 +31,19 @@ def history(n):
     return sorted((ATTEMPTS / f"{n:02}").glob("*/solution.cpp"))
 
 
+def create_example(folder):
+    # Exclusive creation protects handwritten examples, including those from older attempts.
+    stamp = datetime.now().astimezone().isoformat(timespec="seconds")
+    with (folder / "run.cpp").open("x") as out:
+        out.write(f"// Created by Fanbingqi at {stamp}\n" + """#include "solution.cpp"
+#include <iostream>
+
+int main() {
+    // Your example goes here. 你可以在这里调用自己的实现并输出结果。
+}
+""")
+
+
 def create(n):
     now = datetime.now().astimezone()
     stamp = now.isoformat(timespec="seconds")
@@ -39,6 +52,7 @@ def create(n):
     folder.mkdir(parents=True, exist_ok=False)
     src = folder / "solution.cpp"
     src.write_text(f"// Created by Fanbingqi at {stamp}\n")
+    create_example(folder)
     (folder / "review.md").write_text(f"""<!-- Created by Fanbingqi at {stamp} -->
 # {n:02} · {title}
 
@@ -106,22 +120,22 @@ def today():
         print(f"Review / 重练  {n:02}  {question(n)[0]}  ·  python3 practice.py new {n}")
 
 
-def check(src, mode):
-    src = src.resolve()
-    if (src.name != "solution.cpp" or src.parent.parent.parent != ATTEMPTS
-            or src.parent.parent.name not in {f"{n:02}" for n in ORDER} or not src.is_file()):
-        raise SystemExit("The active file must be an attempt's solution.cpp. 当前文件须为练习目录中的 solution.cpp。")
-    n = int(src.parent.parent.name)
-    if not any(line.strip() and not line.lstrip().startswith("//") for line in src.read_text().splitlines()):
-        raise SystemExit("The attempt is blank. 这次练习仍为空白，保存手写代码后即可验证。")
-    revision = digest(n, src)
-    print(f"{n:02} · {question(n)[0]} · {mode} · {src.relative_to(ROOT)}", flush=True)
+def attempt_file(active):
+    active = active.resolve()
+    src = active.with_name("solution.cpp")
+    if (active.name not in {"solution.cpp", "run.cpp", "review.md"} or not active.is_file()
+            or src.parent.parent.parent != ATTEMPTS or src.is_symlink() or not src.is_file()
+            or src.parent.parent.name not in {f"{n:02}" for n in ORDER}):
+        raise SystemExit("The active tab must belong to an attempt. 当前标签页须为练习目录中的 solution.cpp、run.cpp 或 review.md。")
+    return src
+
+
+def build_and_run(inputs, mode):
     # Isolate file exercises and rebuild every time so a failed compile cannot run stale code.
     with tempfile.TemporaryDirectory(prefix="manual-cpp-") as tmp:
         binary = Path(tmp) / "check"
         cmd = ["clang++", "-std=c++17", "-Wall", "-Wextra", "-Wpedantic", "-pthread",
-               "-g", "-fno-omit-frame-pointer", *MODES[mode], "-include", str(src),
-               str(test_path(n)), "-o", str(binary)]
+               "-g", "-fno-omit-frame-pointer", *MODES[mode], *inputs, "-o", str(binary)]
         result = "COMPILE_ERROR"
         if subprocess.run(cmd, cwd=tmp).returncode == 0:
             env = dict(os.environ, TSAN_OPTIONS="halt_on_error=1")
@@ -130,6 +144,29 @@ def check(src, mode):
                 result = "PASS" if code == 0 else "FAIL"
             except subprocess.TimeoutExpired:
                 result = "TIMEOUT"
+    return result
+
+
+def run_example(src):
+    example = src.with_name("run.cpp")
+    if example.is_symlink():
+        raise SystemExit("run.cpp must be a local file. run.cpp 须为本目录的普通文件。")
+    if not example.exists():
+        create_example(src.parent)
+    print(f"RUN · {example.relative_to(ROOT)} · 你可以在 run.cpp 的 main() 中手写调用示例。", flush=True)
+    result = build_and_run([str(example)], "normal")
+    # A successful personal example must never advance the exercise's test progress.
+    print("RUN OK" if result == "PASS" else f"RUN {result}")
+    return int(result != "PASS")
+
+
+def check(src, mode):
+    n = int(src.parent.parent.name)
+    if not any(line.strip() and not line.lstrip().startswith("//") for line in src.read_text().splitlines()):
+        raise SystemExit("The attempt is blank. 这次练习仍为空白，保存手写代码后即可验证。")
+    revision = digest(n, src)
+    print(f"{n:02} · {question(n)[0]} · {mode} · {src.relative_to(ROOT)}", flush=True)
+    result = build_and_run(["-include", str(src), str(test_path(n))], mode)
     if digest(n, src) != revision:
         result = "EDITED"
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
@@ -152,14 +189,17 @@ def main():
         command.add_argument("number", type=int, choices=range(1, 43))
         if name != "history":
             command.add_argument("--open", action="store_true")
+    commands.add_parser("run").add_argument("file", type=Path)
     verify = commands.add_parser("check")
     verify.add_argument("file", type=Path)
     verify.add_argument("--mode", choices=MODES, default="normal")
     args = parser.parse_args()
     if args.action == "today":
         return today()
+    if args.action == "run":
+        return run_example(attempt_file(args.file))
     if args.action == "check":
-        return check(args.file, args.mode)
+        return check(attempt_file(args.file), args.mode)
     if args.action == "list":
         for n in ORDER:
             entries = history(n)

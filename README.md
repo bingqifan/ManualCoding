@@ -7,7 +7,15 @@
 
 ## VS Code
 
-The project uses Apple Clang, Python 3.9+ and the installed clangd and Microsoft C/C++ extensions. The workspace turns off automatic C++ suggestions and inline completions. **Terminal → Run Task…** lists the following tasks under `Practice`.
+When you open the ManualCoding folder, [Task Buttons](https://marketplace.visualstudio.com/items?itemName=spencerwmiles.vscode-task-buttons) reads the committed settings in `.vscode/`. On a new Mac, VS Code lists the extension in its workspace recommendations. One installation per VS Code profile enables the buttons on subsequent visits.
+
+当你打开 ManualCoding 文件夹时，Task Buttons 会读取仓库中 `.vscode/` 下的配置。换到新 Mac 时，VS Code 会在工作区推荐列表里列出该扩展。每个 VS Code 配置文件只需安装一次，之后打开项目就会加载按钮。
+
+The status bar shows **编译运行**, **编译测试** and **练习**. Both build buttons select the attempt from the active `solution.cpp`, `run.cpp` or `review.md` tab. You write your implementation in `solution.cpp` and your own calls in the empty `main()` in [run.cpp](attempts/01/20261214-114946-225349/run.cpp). Only the tests update your progress.
+
+底部状态栏显示 **编译运行**、**编译测试** 和 **练习**。前两个按钮根据当前打开的 `solution.cpp`、`run.cpp` 或 `review.md` 确定练习目录。你在 `solution.cpp` 里手写实现，在 [run.cpp](attempts/01/20261214-114946-225349/run.cpp) 的空 `main()` 里写自己的调用示例。只有测试会更新练习进度。
+
+The project uses Apple Clang, Python 3.9+, clangd and Microsoft C/C++. The workspace turns off automatic C++ suggestions and inline completions. **Terminal → Run Task…** lists all tasks under `Practice`.
 
 项目使用 Apple Clang、Python 3.9 及以上版本、clangd 和 Microsoft C/C++ 扩展。工作区关闭了 C++ 自动提示和行内补全。VS Code 的**终端 → 运行任务…** 菜单在 `Practice` 下列出以下任务。
 
@@ -15,7 +23,8 @@ The project uses Apple Clang, Python 3.9+ and the installed clangd and Microsoft
 | --- | --- |
 | 继续或开始 | VS Code opens the latest attempt or creates the first one. / VS Code 打开指定题号最近一次练习，首次练习时创建空白文件。 |
 | 空白重练 | VS Code opens a fresh attempt for that number. / VS Code 为同一题号新建独立目录，保留所有旧记录。 |
-| 编译并验证 | Clang builds the active solution and runs its checks. / Clang 编译当前题解并运行该题测试。 |
+| 编译运行 | Clang builds and runs your example. / Clang 编译并运行你的示例，终端显示程序输出。 |
+| 编译并验证（编译测试） | Clang builds the solution with the exercise tests. / Clang 编译当前题解并运行该题测试。 |
 | ASan + UBSan | Clang checks memory access and undefined behavior. / Clang 检查内存访问和未定义行为。 |
 | TSan | Clang checks for data races in a separate build. / Clang 单独构建并检测数据竞争。 |
 | 今日建议 | The runner suggests the first pending exercise and the oldest passed attempt for review. / 运行器按清单优先级推荐第一道待练题，并建议重练最早通过的题目。 |
@@ -42,6 +51,7 @@ The examples below show the equivalent commands for exercise 01. The last comman
 python3 practice.py today
 python3 practice.py list
 python3 practice.py start 1 --open
+python3 practice.py run attempts/01/20261214-114946-225349/run.cpp
 python3 practice.py check attempts/01/20261214-114946-225349/solution.cpp
 python3 practice.py history 1
 python3 practice.py new 1 --open
