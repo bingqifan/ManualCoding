@@ -1,5 +1,5 @@
 # Created by Fanbingqi at 2026-12-14T11:51:00+08:00
-"""Private main-branch sync for exercise submissions and initial Forgejo setup."""
+"""Public main-branch sync for exercise submissions and initial Forgejo setup."""
 import http.client
 import json
 import os
@@ -14,6 +14,11 @@ HOST = "127.0.0.1:3000"
 FORGEJO = f"http://{HOST}/{NAME}.git"
 
 
+def local_token():
+    path = Path.home() / "Library/Application Support/Forgejo/local-access-token"
+    return path.read_text().strip() if path.is_file() else os.getenv("FORGEJO_TOKEN")
+
+
 def require(ok, reason):
     if not ok:
         raise SystemExit(reason)
@@ -25,7 +30,7 @@ def api(path, payload=None, allow_missing=False):
     try:
         conn.request("GET" if payload is None else "POST", "/api/v1" + path,
                      body=None if payload is None else json.dumps(payload),
-                     headers={"Authorization": "token " + os.environ["FORGEJO_TOKEN"],
+                     headers={"Authorization": "token " + local_token(),
                               "Content-Type": "application/json"})
         response = conn.getresponse()
         if response.status == 404 and allow_missing:
@@ -36,23 +41,23 @@ def api(path, payload=None, allow_missing=False):
         conn.close()
 
 
-def verify_private(*, forgejo=True, create=False):
+def verify_public(*, forgejo=True, create=False):
     gh = shutil.which("gh") or "/opt/homebrew/bin/gh"
     github = json.loads(subprocess.check_output(
         [gh, "api", "--hostname", "github.com", "repos/" + NAME], cwd=ROOT))
-    require(github["full_name"] == NAME and github["private"] is True,
-            "The GitHub repository must be private and owned by bingqifan.")
+    require(github["full_name"] == NAME and github["private"] is False,
+            "The GitHub repository must be public and owned by bingqifan.")
     if not forgejo:
         return
-    require(os.getenv("FORGEJO_TOKEN"), "Forgejo requires FORGEJO_TOKEN.")
+    require(local_token(), "Forgejo requires FORGEJO_TOKEN.")
     require(api("/user")["login"] == "bingqifan", "Forgejo owner mismatch.")
     path = "/repos/" + NAME
     if create and api(path, allow_missing=True) is None:
-        api("/user/repos", {"name": "ManualCoding", "private": True,
+        api("/user/repos", {"name": "ManualCoding", "private": False,
                             "auto_init": False, "default_branch": "main"})
     repo = api(path)
-    require(repo["full_name"] == NAME and repo["private"] is True,
-            "The Forgejo repository must be private and owned by bingqifan.")
+    require(repo["full_name"] == NAME and repo["private"] is False,
+            "The Forgejo repository must be public and owned by bingqifan.")
 
 
 def git(*args):
@@ -77,7 +82,7 @@ def submit_main():
     if dual:
         require(targets("forgejo") == targets("forgejo", True) == [FORGEJO],
                 "Unexpected Forgejo URL.")
-    verify_private(forgejo=dual)
+    verify_public(forgejo=dual)
     push_main(git("rev-parse", "refs/heads/main"), ("origin", "forgejo") if dual else ("origin",))
 
 
@@ -94,7 +99,7 @@ def sync():
     key = f"credential.http://{HOST}.helper"
     git("config", "--local", "--replace-all", key, "")
     git("config", "--local", "--add", key,
-        """!f() { if test "$1" = get && test -n "$FORGEJO_TOKEN"; then printf 'username=bingqifan\\npassword=%s\\n' "$FORGEJO_TOKEN"; fi; }; f""")
+        """!f() { if test "$1" = get; then file="$HOME/Library/Application Support/Forgejo/local-access-token"; if test -f "$file"; then FORGEJO_TOKEN=$(cat "$file"); fi; printf 'username=bingqifan\\npassword=%s\\n' "$FORGEJO_TOKEN"; fi; }; f""")
     push_main(local, ("origin", "forgejo"), setup=True)
 
 
@@ -127,7 +132,7 @@ def push_main(local, remotes, *, setup=False):
 
 if __name__ == "__main__":
     try:
-        verify_private(create=True)
+        verify_public(create=True)
         sync()
     except (OSError, http.client.HTTPException, ValueError, KeyError,
             subprocess.CalledProcessError) as error:

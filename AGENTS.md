@@ -21,6 +21,6 @@ This project follows [the original checklist](CHECKLIST.md) from CareerSystem/01
 
    测试通过只说明某次保存的代码通过了相应检查。学习者亲自评估独立完成、查阅后完成、讲清 API、生命周期、复杂度与边界的能力。助手保留原题要求并说明验证范围。
 
-5. Both repositories stay private. Before pushing, the agent fetches each configured target, checks for divergence, uses a normal push and verifies each main ref. The agent keeps credentials outside this repository.
+5. Both repositories stay public. Before pushing, the agent fetches each configured target, checks for divergence, uses a normal push and verifies each main ref. The agent keeps credentials outside this repository.
 
-   两个仓库均保持私有。助手在推送前分别抓取各目标、检查分歧，普通推送后逐端核验 main。助手在仓库外管理凭证。
+   两个仓库均保持公开。助手在推送前分别抓取各目标、检查分歧，普通推送后逐端核验 main。助手在仓库外管理凭证。

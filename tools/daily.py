@@ -12,7 +12,8 @@ from zoneinfo import ZoneInfo
 from . import sync_forgejo as remote
 
 SHANGHAI = ZoneInfo("Asia/Shanghai")
-FILES = ("solution.cpp", "run.cpp", "review.md", "results.tsv")
+ATTEMPT_FILES = ("solution.cpp", "solution.h", "run.cpp", "review.md")
+FILES = (*ATTEMPT_FILES, "results.tsv")
 
 
 def archive(src, *, submit=False, now=None):

@@ -9,10 +9,11 @@ import shutil
 import subprocess
 import tempfile
 
-from tools.daily import archive
+from tools.daily import ATTEMPT_FILES, SHANGHAI, archive
 
 ROOT = Path(__file__).resolve().parent
 ATTEMPTS = ROOT / "attempts"
+HEADER_INCLUDE = '#include "solution.h"'
 ORDER = [*range(1, 18), *range(19, 23), *range(27, 36), 18,
          *range(23, 27), *range(36, 39), *range(39, 43)]
 MODES = {"normal": [], "asan": ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"],
@@ -24,7 +25,7 @@ def test_path(n):
 
 
 def question(n):
-    # One source of truth for the prompt, public interface and checks.
+    # The driver describes the tested calls. The local header also declares class storage.
     title, goal, api = test_path(n).read_text().splitlines()[1:4]
     return title[3:], goal[3:], api[3:]
 
@@ -47,26 +48,27 @@ int main() {
 
 
 def create(n):
-    now = datetime.now().astimezone()
+    now = datetime.now(SHANGHAI)
     stamp = now.isoformat(timespec="seconds")
-    title, goal, api = question(n)
+    title, goal, _ = question(n)
+    template = ROOT / "interfaces" / f"{n:02}" / "solution.h"
+    declarations = template.read_text().split("\n", 1)[1]
     folder = ATTEMPTS / f"{n:02}" / now.strftime("%Y%m%d-%H%M%S-%f")
     folder.mkdir(parents=True, exist_ok=False)
     src = folder / "solution.cpp"
-    src.write_text(f"// Created by Fanbingqi at {stamp}\n")
+    # Each retry owns its declarations. Resuming an attempt never refreshes its files.
+    banner = f"// Created by Fanbingqi at {stamp}\n"
+    (folder / "solution.h").write_text(banner + declarations)
+    src.write_text(f"{banner}{HEADER_INCLUDE}\n\n")
     create_example(folder)
     (folder / "review.md").write_text(f"""<!-- Created by Fanbingqi at {stamp} -->
 # {n:02} · {title}
 
 {goal}
 
-The test uses the following public interface. The learner supplies the headers and implementation. The runner supplies main.
+The [header](solution.h) declares the API. You write the implementation in [solution.cpp](solution.cpp). The test driver supplies main() and the cases.
 
-测试调用下列公开接口。学习者自行编写头文件引用和实现，运行器提供 main。
-
-~~~cpp
-{api}
-~~~
+[头文件](solution.h) 已声明本题的接口。你在 [solution.cpp](solution.cpp) 中手写实现。测试程序提供 main() 和用例。
 
 ## Self-assessment / 自评
 
@@ -89,7 +91,12 @@ The test uses the following public interface. The learner supplies the headers a
 
 def digest(n, src):
     content = hashlib.sha256()
-    for path in (src, test_path(n), ROOT / "tests/check.hpp"):
+    paths = [src, test_path(n), ROOT / "tests/check.hpp"]
+    # A saved declaration can change the build even when solution.cpp is unchanged.
+    header = src.with_name("solution.h")
+    if header.is_file():
+        paths.append(header)
+    for path in paths:
         content.update(hashlib.sha256(path.read_bytes()).digest())
     return content.hexdigest()
 
@@ -104,7 +111,7 @@ def status(n, src):
     return record[2]
 
 
-def today():
+def today(open_editor=False):
     pending, passed = [], []
     for n in ORDER:
         entries = history(n)
@@ -113,6 +120,11 @@ def today():
         else:
             pending.append(n)
     print(f"Latest checks passed / 最近一次验证通过 {len(passed)}/42")
+    if open_editor:
+        n = pending[0] if pending else min(passed)[1]
+        prefix = datetime.now(SHANGHAI).strftime("%Y%m%d-")
+        current = [src for src in history(n) if src.parent.name.startswith(prefix)]
+        return show_attempt(n, current[-1] if current else create(n), True)
     if pending:
         n = pending[0]
         action = "Resume / 继续" if history(n) else "New / 新题"
@@ -125,10 +137,10 @@ def today():
 def attempt_file(active):
     active = active.resolve()
     src = active.with_name("solution.cpp")
-    if (active.name not in {"solution.cpp", "run.cpp", "review.md"} or not active.is_file()
+    if (active.name not in ATTEMPT_FILES or not active.is_file()
             or src.parent.parent.parent != ATTEMPTS or src.is_symlink() or not src.is_file()
             or src.parent.parent.name not in {f"{n:02}" for n in ORDER}):
-        raise SystemExit("The active tab must belong to an attempt. 当前标签页须为练习目录中的 solution.cpp、run.cpp 或 review.md。")
+        raise SystemExit("The active tab must belong to an attempt. 当前标签页须为练习目录中的 solution.cpp、solution.h、run.cpp 或 review.md。")
     return src
 
 
@@ -163,15 +175,23 @@ def run_example(src):
     return int(result != "PASS")
 
 
-def check(src, mode):
+def run_cases(src, mode, *, record):
     n = int(src.parent.parent.name)
-    if not any(line.strip() and not line.lstrip().startswith("//") for line in src.read_text().splitlines()):
+    title, _, api = question(n)
+    print(f"{n:02} · {title} · {mode} · {src.relative_to(ROOT)}\n"
+          f"main() · {test_path(n).relative_to(ROOT)}\nAPI · {api}", flush=True)
+    if not any(line.strip() not in ("", HEADER_INCLUDE) and not line.lstrip().startswith("//")
+               for line in src.read_text().splitlines()):
         raise SystemExit("The attempt is blank. 这次练习仍为空白，保存手写代码后即可验证。")
     revision = digest(n, src)
-    print(f"{n:02} · {question(n)[0]} · {mode} · {src.relative_to(ROOT)}", flush=True)
+    # Both buttons use the same driver. Only an explicit check records progress.
     result = build_and_run(["-include", str(src), str(test_path(n))], mode)
     if digest(n, src) != revision:
         result = "EDITED"
+    if not record:
+        archive(src)
+        print(f"RUN {result}")
+        return int(result != "PASS")
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
     log = src.with_name("results.tsv")
     with log.open("a") as out:
@@ -186,21 +206,24 @@ def check(src, mode):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="action", required=True)
-    for name in ("today", "list"):
-        commands.add_parser(name)
+    commands.add_parser("today").add_argument("--open", action="store_true")
+    commands.add_parser("list")
     for name in ("start", "new", "history"):
         command = commands.add_parser(name)
         command.add_argument("number", type=int, choices=range(1, 43))
         if name != "history":
             command.add_argument("--open", action="store_true")
-    for action in ("run", "save", "submit"):
+    run = commands.add_parser("run")
+    run.add_argument("file", type=Path)
+    run.add_argument("--custom", action="store_true", help="Run the optional run.cpp example")
+    for action in ("save", "submit"):
         commands.add_parser(action).add_argument("file", type=Path)
     verify = commands.add_parser("check")
     verify.add_argument("file", type=Path)
     verify.add_argument("--mode", choices=MODES, default="normal")
     args = parser.parse_args()
     if args.action == "today":
-        return today()
+        return today(args.open)
     if args.action in ("save", "submit"):
         try:
             return archive(attempt_file(args.file), submit=args.action == "submit")
@@ -210,9 +233,10 @@ def main():
         except OSError as error:
             raise SystemExit(f"Save or sync failed / 保存或同步失败 · {error}")
     if args.action == "run":
-        return run_example(attempt_file(args.file))
+        src = attempt_file(args.file)
+        return run_example(src) if args.custom else run_cases(src, "normal", record=False)
     if args.action == "check":
-        return check(attempt_file(args.file), args.mode)
+        return run_cases(attempt_file(args.file), args.mode, record=True)
     if args.action == "list":
         for n in ORDER:
             entries = history(n)
@@ -227,10 +251,16 @@ def main():
             print(status(n, src), src.relative_to(ROOT))
         return
     src = entries[-1] if args.action == "start" and entries else create(n)
+    return show_attempt(n, src, args.open)
+
+
+def show_attempt(n, src, open_editor):
     print(*question(n), src.relative_to(ROOT), sep="\n", flush=True)
-    if args.open:
+    if open_editor:
         code = shutil.which("code") or "/Applications/Visual Studio Code.app/Contents/Resources/app/bin/code"
-        subprocess.run([code, "--reuse-window", str(src.with_name("review.md")), str(src)], check=True)
+        tabs = [src.with_name("review.md"), src.with_name("solution.h"), src]
+        subprocess.run([code, "--reuse-window", *(str(tab) for tab in tabs if tab.is_file())],
+                       check=True)
 
 
 if __name__ == "__main__":

@@ -1,9 +1,9 @@
 <!-- Created by Fanbingqi at 2026-12-14T11:52:41+08:00 -->
 # ManualCoding · C++17 手写练习
 
-[Exercise 01](attempts/01/20261214-114946-225349/review.md) gives the task and the public interface. In VS Code, you write the headers and implementation in [solution.cpp](attempts/01/20261214-114946-225349/solution.cpp). The test supplies `main`. With that source tab active, **⌘⇧B** compiles and checks just that attempt.
+All 42 exercises have a [solution.h template](interfaces/). When you start an exercise or retry it, the runner copies the header into the new attempt and opens the prompt, the header and `solution.cpp` in VS Code. You write your implementation in `solution.cpp`, which already includes the header. **⌘⇧B** runs the tests for that attempt.
 
-[第 01 题](attempts/01/20261214-114946-225349/review.md) 写明了题意和接口。你在 VS Code 的 [solution.cpp](attempts/01/20261214-114946-225349/solution.cpp) 里手写头文件引用和实现。测试提供 `main`。当这个源文件处于活动状态时，**⌘⇧B** 只编译并验证这一次练习。
+42 道题都备有 [solution.h 模板](interfaces/)。首次练习或空白重练时，运行器会复制一份头文件到新目录，并在 VS Code 中打开题目、头文件和 `solution.cpp`。`solution.cpp` 已经引入头文件，你只需在其中手写实现。**⌘⇧B** 会运行本次练习的测试。
 
 ## VS Code
 
@@ -11,9 +11,13 @@ When you open the ManualCoding folder, [Task Buttons](https://marketplace.visual
 
 当你打开 ManualCoding 文件夹时，Task Buttons 会读取仓库中 `.vscode/` 下的配置。换到新 Mac 时，VS Code 会在工作区推荐列表里列出该扩展。每个 VS Code 配置文件只需安装一次，之后打开项目就会加载按钮。
 
-The status bar shows **编译运行**, **编译测试**, **保存并推送** and **练习**. The active `solution.cpp`, `run.cpp` or `review.md` tab selects the attempt. You write your implementation in `solution.cpp` and your own calls in the empty `main()` in [run.cpp](attempts/01/20261214-114946-225349/run.cpp). Only the tests update your progress.
+The active `solution.cpp`, `solution.h`, `review.md` or `run.cpp` tab selects the attempt. **编译运行** and **编译测试** both run the exercise’s built-in cases. Only **编译测试** records the result. For exercise 01, [the test driver](tests/01.cpp) calls `sum` and prints each input, the return value and the expected value.
 
-底部状态栏显示 **编译运行**、**编译测试**、**保存并推送** 和 **练习**。当前打开的 `solution.cpp`、`run.cpp` 或 `review.md` 决定本次操作对应的练习目录。你在 `solution.cpp` 里手写实现，在 [run.cpp](attempts/01/20261214-114946-225349/run.cpp) 的空 `main()` 里写自己的调用示例。只有测试会更新练习进度。
+当前打开的 `solution.cpp`、`solution.h`、`review.md` 或 `run.cpp` 决定本次练习目录。**编译运行**和**编译测试**都使用本题自带的用例。两个按钮中，只有**编译测试**会记录成绩。第 01 题由 [测试程序](tests/01.cpp) 调用 `sum`，逐例显示输入、实际返回值和期望值。
+
+The header declares the functions and types each test uses. Class exercises also provide member declarations. You write the method bodies and any required constructors or destructors in `solution.cpp`. The runner loads that file before the test driver, so the driver can also see your template definitions. Resuming an attempt preserves your local header. **练习 → 运行自定义 run.cpp** runs your own optional [example](attempts/01/20261214-114946-225349/run.cpp).
+
+头文件声明了测试所需的函数和类型，类题还提供成员变量声明。你在 `solution.cpp` 中手写方法体，以及题目需要的构造函数和析构函数。运行器在测试程序之前载入这个文件，因此测试也能看到你写的模板定义。继续练习时，运行器保留当前目录中的头文件。**练习 → 运行自定义 run.cpp** 会单独运行你自己写的[示例](attempts/01/20261214-114946-225349/run.cpp)。
 
 The project uses Apple Clang, Python 3.9+, clangd and Microsoft C/C++. The workspace turns off automatic C++ suggestions and inline completions. **Terminal → Run Task…** lists all tasks under `Practice`.
 
@@ -21,9 +25,11 @@ The project uses Apple Clang, Python 3.9+, clangd and Microsoft C/C++. The works
 
 | Task / 任务 | Behavior / 用途 |
 | --- | --- |
+| 开始今天的练习 | VS Code picks the next exercise and resumes today’s attempt or creates a fresh one using Shanghai time. / VS Code 按进度选题，按北京时间打开今天该题最近一次练习，跨天时新建空白练习。 |
 | 继续或开始 | VS Code opens the latest attempt or creates the first one. / VS Code 打开指定题号最近一次练习，首次练习时创建空白文件。 |
 | 空白重练 | VS Code opens a fresh attempt for that number. / VS Code 为同一题号新建独立目录，保留所有旧记录。 |
-| 编译运行 | Clang builds and runs your example. / Clang 编译并运行你的示例，终端显示程序输出。 |
+| 编译运行 | The runner shows the API and runs the built-in cases. / 运行器显示接口并运行本题自带的用例。 |
+| 练习 → 运行自定义 run.cpp | Clang builds and runs your own example. / Clang 编译并运行你自己写的示例。 |
 | 编译并验证（编译测试） | Clang builds the solution with the exercise tests. / Clang 编译当前题解并运行该题测试。 |
 | 保存并推送 | Git commits this attempt and its daily copy, then syncs main. / Git 提交当前练习和当天副本，再同步 main。 |
 | 练习 → 只保存到今天 | The runner updates the local archive. / 运行器只更新当天的本地副本。 |
@@ -61,16 +67,17 @@ The examples below show the equivalent commands for exercise 01. The last comman
 python3 practice.py today
 python3 practice.py list
 python3 practice.py start 1 --open
-python3 practice.py run attempts/01/20261214-114946-225349/run.cpp
+python3 practice.py run attempts/01/20261214-114946-225349/solution.cpp
+python3 practice.py run attempts/01/20261214-114946-225349/run.cpp --custom
 python3 practice.py check attempts/01/20261214-114946-225349/solution.cpp
 python3 practice.py history 1
 python3 practice.py new 1 --open
 ~~~
 
-## Private sync / 私有同步
+## Public sync / 公开同步
 
-Local practice saves files immediately. Git sync transfers commits. GitHub is the primary remote. When local Forgejo returns, `python3 tools/sync_forgejo.py` verifies private access, fetches both repositories and configures two push URLs on `origin`. Subsequent pushes use `git fetch --all` followed by a history check and one `git push origin main`. Each server accepts or rejects the push separately.
+Local practice saves files immediately. Git sync transfers commits. GitHub is the primary remote. When local Forgejo returns, `python3 tools/sync_forgejo.py` checks public visibility, fetches both repositories and configures two push URLs on `origin`. Subsequent pushes use `git fetch --all` followed by a history check and one `git push origin main`. Each server accepts or rejects the push separately.
 
-每次练习的文件保存在本地，Git 同步已提交的版本。GitHub 是主远端。本机 Forgejo 恢复后，`python3 tools/sync_forgejo.py` 核实私有权限、抓取两个仓库并为 `origin` 配置两个推送地址。之后每次先执行 `git fetch --all` 并核对历史，再用一次 `git push origin main` 推送。两台服务器分别返回推送结果。
+每次练习的文件保存在本地，Git 同步已提交的版本。GitHub 是主远端。本机 Forgejo 恢复后，`python3 tools/sync_forgejo.py` 核实公开权限、抓取两个仓库并为 `origin` 配置两个推送地址。之后每次先执行 `git fetch --all` 并核对历史，再用一次 `git push origin main` 推送。两台服务器分别返回推送结果。
 
 [Checklist / 原始清单](CHECKLIST.md) · [Project rules / 项目约束](AGENTS.md)
