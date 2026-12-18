@@ -12,7 +12,7 @@
     {
       "label": "$(play) 编译运行",
       "task": "Practice · 编译运行",
-      "tooltip": "运行器调用本题现成的样例，保留原有进度"
+      "tooltip": "Clang 编译并运行当前练习的 run.cpp，保留原有进度"
     },
     {
       "label": "$(beaker) 编译测试",
@@ -30,7 +30,6 @@
       "tasks": [
         { "label": "继续或开始", "task": "Practice · 继续或开始" },
         { "label": "空白重练", "task": "Practice · 空白重练" },
-        { "label": "运行自定义 run.cpp", "task": "Practice · 运行自定义 run.cpp" },
         { "label": "只保存到今天", "task": "Practice · 只保存到今天" },
         { "label": "今日建议", "task": "Practice · 今日建议" },
         { "label": "题目与进度", "task": "Practice · 题目与进度" },

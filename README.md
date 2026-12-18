@@ -11,13 +11,13 @@ When you open the ManualCoding folder, [Task Buttons](https://marketplace.visual
 
 当你打开 ManualCoding 文件夹时，Task Buttons 会读取仓库中 `.vscode/` 下的配置。换到新 Mac 时，VS Code 会在工作区推荐列表里列出该扩展。每个 VS Code 配置文件只需安装一次，之后打开项目就会加载按钮。
 
-The active `solution.cpp`, `solution.h`, `review.md` or `run.cpp` tab selects the attempt. **编译运行** and **编译测试** both run the exercise’s built-in cases. Only **编译测试** records the result. For exercise 01, [the test driver](tests/01.cpp) calls `sum` and prints each input, the return value and the expected value.
+The active `solution.cpp`, `solution.h`, `review.md` or `run.cpp` tab selects the attempt. **编译运行** runs your own run.cpp. **编译测试** runs the built-in tests and records the result.
 
-当前打开的 `solution.cpp`、`solution.h`、`review.md` 或 `run.cpp` 决定本次练习目录。**编译运行**和**编译测试**都使用本题自带的用例。两个按钮中，只有**编译测试**会记录成绩。第 01 题由 [测试程序](tests/01.cpp) 调用 `sum`，逐例显示输入、实际返回值和期望值。
+当前打开的练习文件决定本次练习目录。**编译运行**执行你自己的 run.cpp。**编译测试**运行本题内置测试并记录结果。
 
-The header declares the functions and types each test uses. Class exercises also provide member declarations. You write the method bodies and any required constructors or destructors in `solution.cpp`. The runner loads that file before the test driver, so the driver can also see your template definitions. Resuming an attempt preserves your local header. **练习 → 运行自定义 run.cpp** runs your own optional [example](attempts/01/20261214-114946-225349/run.cpp).
+The header declares the functions and types each test uses. Class exercises also provide member declarations. You write the method bodies and any required constructors or destructors in `solution.cpp`. The runner loads that file before the test driver, so the driver can also see your template definitions. Resuming an attempt preserves your local header. **编译运行** runs your own optional [example](attempts/01/20261214-114946-225349/run.cpp).
 
-头文件声明了测试所需的函数和类型，类题还提供成员变量声明。你在 `solution.cpp` 中手写方法体，以及题目需要的构造函数和析构函数。运行器在测试程序之前载入这个文件，因此测试也能看到你写的模板定义。继续练习时，运行器保留当前目录中的头文件。**练习 → 运行自定义 run.cpp** 会单独运行你自己写的[示例](attempts/01/20261214-114946-225349/run.cpp)。
+头文件声明了测试所需的函数和类型，类题还提供成员变量声明。你在 `solution.cpp` 中手写方法体，以及题目需要的构造函数和析构函数。运行器在测试程序之前载入这个文件，因此测试也能看到你写的模板定义。继续练习时，运行器保留当前目录中的头文件。**编译运行** 会单独运行你自己写的[示例](attempts/01/20261214-114946-225349/run.cpp)。
 
 The project uses Apple Clang, Python 3.9+, clangd and Microsoft C/C++. The workspace turns off automatic C++ suggestions and inline completions. **Terminal → Run Task…** lists all tasks under `Practice`.
 
@@ -28,8 +28,7 @@ The project uses Apple Clang, Python 3.9+, clangd and Microsoft C/C++. The works
 | 开始今天的练习 | VS Code picks the next exercise and resumes today’s attempt or creates a fresh one using Shanghai time. / VS Code 按进度选题，按北京时间打开今天该题最近一次练习，跨天时新建空白练习。 |
 | 继续或开始 | VS Code opens the latest attempt or creates the first one. / VS Code 打开指定题号最近一次练习，首次练习时创建空白文件。 |
 | 空白重练 | VS Code opens a fresh attempt for that number. / VS Code 为同一题号新建独立目录，保留所有旧记录。 |
-| 编译运行 | The runner shows the API and runs the built-in cases. / 运行器显示接口并运行本题自带的用例。 |
-| 练习 → 运行自定义 run.cpp | Clang builds and runs your own example. / Clang 编译并运行你自己写的示例。 |
+| 编译运行 | Clang runs your run.cpp. / Clang 运行你自己的 run.cpp。 |
 | 编译并验证（编译测试） | Clang builds the solution with the exercise tests. / Clang 编译当前题解并运行该题测试。 |
 | 保存并推送 | Git commits this attempt and its daily copy, then syncs main. / Git 提交当前练习和当天副本，再同步 main。 |
 | 练习 → 只保存到今天 | The runner updates the local archive. / 运行器只更新当天的本地副本。 |
@@ -48,6 +47,10 @@ VS Code saves C++ and Markdown edits after 1.5 seconds of inactivity. [Run On Sa
 **保存并推送** preserves each changed version in Git, even when a test fails. The terminal shows `SAVED` for the local copy, `COMMITTED` for a new commit and `SYNCED` after Git verifies the remote branches. If a network error interrupts a push, another click retries the pending practice commits. Unchanged files keep their existing commit.
 
 即使测试失败，**保存并推送** 也会将改动后的版本保留在 Git 历史中。终端的 `SAVED` 表示本地归档完成，`COMMITTED` 表示已创建提交，`SYNCED` 表示已核对远端分支。网络中断后，再次点击会重试推送待同步的练习提交。内容相同时，工具沿用已有提交。
+
+The first built-in PASS counts toward completion. The daily button picks the first exercise without a pass, then suggests the least recently passed exercise for review. The list shows historical completion and the latest attempt separately.
+
+内置测试首次通过后，该题就计入已通过数量。今日按钮优先选择从未通过的题，全部通过后选择上次通过时间最早的题复习。题目列表分别显示历史通过状态和最新一次练习的状态。
 
 Each folder under `attempts/NN/` holds one attempt. The runner appends the time, mode, result and revision fingerprint to `results.tsv`. A change to the saved source or tests marks the result `EDITED`. Each run gets a temporary directory and a 20-second execution limit. The terminal shows the failed expression or compiler diagnostic.
 
@@ -68,7 +71,6 @@ python3 practice.py today
 python3 practice.py list
 python3 practice.py start 1 --open
 python3 practice.py run attempts/01/20261214-114946-225349/solution.cpp
-python3 practice.py run attempts/01/20261214-114946-225349/run.cpp --custom
 python3 practice.py check attempts/01/20261214-114946-225349/solution.cpp
 python3 practice.py history 1
 python3 practice.py new 1 --open

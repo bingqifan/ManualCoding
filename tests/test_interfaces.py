@@ -57,3 +57,30 @@ class AttemptInterfaces(unittest.TestCase):
         self.assertNotEqual(src.parent, retry.parent)
         self.assertEqual(retry.with_suffix(".h").read_text().splitlines()[1:], original)
         self.assertTrue(header.read_text().endswith("// local change\n"))
+
+    def test_run_uses_personal_main_without_recording_progress(self):
+        src = self.attempt("new", 1)
+        example = src.with_name("run.cpp")
+        self.assertIn("int main() {\n}", example.read_text())
+        example.write_text(example.read_text().replace("main() {", 'main() { std::cout << "personal";'))
+        result = self.command("run", src)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("personal", result.stdout)
+        self.assertFalse(src.with_name("results.tsv").exists())
+
+    def test_pass_survives_failure_and_blank_retry(self):
+        src = self.attempt("new", 1)
+        driver = self.root / "tests/01.cpp"
+        # A tiny independent driver isolates progress tracking from exercise content.
+        title = "\n".join(driver.read_text().splitlines()[:4]) + "\n"
+        driver.write_text(title + "int main() { return 0; }\n")
+        with src.open("a") as out:
+            out.write("static_assert(true);\n")
+        src.with_name("run.cpp").write_text("int main() { return 1; }\n")
+        self.assertEqual(self.command("check", src).returncode, 0)
+        driver.write_text(title + "int main() { return 1; }\n")
+        self.assertNotEqual(self.command("check", src).returncode, 0)
+        self.assertIn("1/42", self.command("today").stdout)
+        self.attempt("new", 1)
+        self.assertIn("新题  02", self.command("today").stdout)
+        self.assertIn("已通过  最新 OPEN", self.command("list").stdout.splitlines()[0])

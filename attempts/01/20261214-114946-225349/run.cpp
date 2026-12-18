@@ -3,5 +3,4 @@
 #include <iostream>
 
 int main() {
-    // Your example goes here. 你可以在这里调用自己的实现并输出结果。
 }

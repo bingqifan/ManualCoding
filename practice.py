@@ -42,7 +42,6 @@ def create_example(folder):
 #include <iostream>
 
 int main() {
-    // Your example goes here. 你可以在这里调用自己的实现并输出结果。
 }
 """)
 
@@ -111,15 +110,29 @@ def status(n, src):
     return record[2]
 
 
+def last_pass(entries):
+    # Completion belongs to the exercise. A retry or an edit only changes its own status.
+    latest = None
+    for src in entries:
+        log = src.with_name("results.tsv")
+        if not log.is_file():
+            continue
+        for row in log.read_text().splitlines():
+            fields = row.split("\t")
+            if len(fields) == 4 and fields[2] == "PASS" and fields[1] in MODES:
+                latest = max(latest or "", fields[0])
+    return latest
+
+
 def today(open_editor=False):
     pending, passed = [], []
     for n in ORDER:
-        entries = history(n)
-        if entries and status(n, entries[-1]) == "PASS":
-            passed.append((entries[-1].parent.name, n))
+        stamp = last_pass(history(n))
+        if stamp:
+            passed.append((stamp, n))
         else:
             pending.append(n)
-    print(f"Latest checks passed / 最近一次验证通过 {len(passed)}/42")
+    print(f"Ever passed / 历史已通过 {len(passed)}/{len(ORDER)}")
     if open_editor:
         n = pending[0] if pending else min(passed)[1]
         prefix = datetime.now(SHANGHAI).strftime("%Y%m%d-")
@@ -175,7 +188,7 @@ def run_example(src):
     return int(result != "PASS")
 
 
-def run_cases(src, mode, *, record):
+def run_cases(src, mode):
     n = int(src.parent.parent.name)
     title, _, api = question(n)
     print(f"{n:02} · {title} · {mode} · {src.relative_to(ROOT)}\n"
@@ -184,14 +197,9 @@ def run_cases(src, mode, *, record):
                for line in src.read_text().splitlines()):
         raise SystemExit("The attempt is blank. 这次练习仍为空白，保存手写代码后即可验证。")
     revision = digest(n, src)
-    # Both buttons use the same driver. Only an explicit check records progress.
     result = build_and_run(["-include", str(src), str(test_path(n))], mode)
     if digest(n, src) != revision:
         result = "EDITED"
-    if not record:
-        archive(src)
-        print(f"RUN {result}")
-        return int(result != "PASS")
     stamp = datetime.now().astimezone().isoformat(timespec="seconds")
     log = src.with_name("results.tsv")
     with log.open("a") as out:
@@ -215,7 +223,7 @@ def main():
             command.add_argument("--open", action="store_true")
     run = commands.add_parser("run")
     run.add_argument("file", type=Path)
-    run.add_argument("--custom", action="store_true", help="Run the optional run.cpp example")
+    run.add_argument("--custom", action="store_true", help=argparse.SUPPRESS)
     for action in ("save", "submit"):
         commands.add_parser(action).add_argument("file", type=Path)
     verify = commands.add_parser("check")
@@ -234,14 +242,15 @@ def main():
             raise SystemExit(f"Save or sync failed / 保存或同步失败 · {error}")
     if args.action == "run":
         src = attempt_file(args.file)
-        return run_example(src) if args.custom else run_cases(src, "normal", record=False)
+        return run_example(src)
     if args.action == "check":
-        return run_cases(attempt_file(args.file), args.mode, record=True)
+        return run_cases(attempt_file(args.file), args.mode)
     if args.action == "list":
         for n in ORDER:
             entries = history(n)
             state = status(n, entries[-1]) if entries else "-"
-            print(f"{n:02}  {state:14} {len(entries):3}  {question(n)[0]}")
+            completion = "已通过" if last_pass(entries) else "待通过"
+            print(f"{n:02}  {completion}  最新 {state:14} {len(entries):3}  {question(n)[0]}")
         return
     n = args.number
     entries = history(n)

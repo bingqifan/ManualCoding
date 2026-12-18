@@ -74,15 +74,6 @@
       }
     },
     {
-      "label": "Practice · 运行自定义 run.cpp",
-      "type": "process",
-      "command": "/usr/bin/python3",
-      "args": ["${workspaceFolder}/practice.py", "run", "${file}", "--custom"],
-      "options": { "cwd": "${workspaceFolder}" },
-      "problemMatcher": "$gcc",
-      "presentation": { "reveal": "always", "panel": "dedicated", "clear": true, "focus": true }
-    },
-    {
       "label": "Practice · 编译并验证",
       "type": "process",
       "command": "/usr/bin/python3",
